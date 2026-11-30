@@ -2,12 +2,14 @@ import 'dart:convert';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import '../../models/mind_report.dart';
 import '../auth_service.dart';
+import '../backend/supabase_service.dart';
 import 'ai_prompts.dart';
 import 'ai_types.dart';
 import 'claude_provider.dart';
 import 'demo_provider.dart';
 import 'gemini_provider.dart';
 import 'openai_provider.dart';
+import 'server_provider.dart';
 
 /// AI 대화의 단일 진입점. 화면은 이 서비스만 알면 되고, 실제 제공자
 /// (Gemini/Claude/데모)는 여기서 .env 설정에 따라 선택한다.
@@ -34,6 +36,10 @@ class AiService {
   AiProvider _selectProvider() {
     final provider = (dotenv.maybeGet('AI_PROVIDER') ?? 'gemini').trim();
     switch (provider) {
+      case 'server':
+        // AI 호출을 Edge Function 경유(서버에 키). Supabase 연결 필요.
+        if (!SupabaseService.instance.enabled) return DemoProvider();
+        return ServerAiProvider();
       case 'gemini':
         final key = (dotenv.maybeGet('GEMINI_API_KEY') ?? '').trim();
         if (key.isEmpty) return DemoProvider();

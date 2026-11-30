@@ -27,21 +27,30 @@ supabase functions deploy chat
 ```
 배포되면 함수 URL: `https://<ref>.functions.supabase.co/chat`
 
-### 배포 후 보안 마무리
-- 앱 `.env` 에서 **`OPENAI_API_KEY` 줄 삭제** (더 이상 앱에 두지 않음).
-- `AI_PROVIDER=server` 로 바꿀 예정(아래 STEP 3에서 앱이 함수를 호출하도록 연결).
+### STEP 2 완료 후 — 앱 전환 (이미 코드 반영됨 ✅)
+배포가 끝나면 앱 `.env` 만 아래로 바꾸면 **자동으로 서버 경유**로 전환됩니다:
+```
+AI_PROVIDER=server
+# OPENAI_API_KEY 줄은 삭제 (더 이상 앱에 두지 않음 — 서버 시크릿에만)
+```
+> 앱에는 이미 `ServerAiProvider` 가 들어가 있어, `AI_PROVIDER=server` + Supabase 연결이면
+> `functions.invoke('chat', {systemPrompt, history})` 로 호출합니다. (화면/리포트 코드 그대로)
+> 미배포 상태에선 `AI_PROVIDER=gpt` 로 두면 기존처럼 직접 호출로 동작합니다.
 
-## STEP 3 — 앱 ↔ Edge Function 연결 (제가 코드로 진행)
-- `AiProvider` 에 `ServerAiProvider` 추가 → `supabase.functions.invoke('chat', {persona, history, profile})` 호출.
-- `AI_PROVIDER=server` 일 때 이 프로바이더 선택. (화면 코드는 그대로)
-- 이어서: 메시지/세션 저장 + 세션 완료 시 `complete_session()` 크레딧 차감 + 출력 안전검사.
+## STEP 3 — 남은 서버측 연동 (배포 후 제가 진행)
+함수가 떠서 호출이 되면 이어서:
+- 메시지/세션을 EAP 테이블에 저장(messages/sessions).
+- 세션 완료 시 `complete_session()` 호출 → 기업 크레딧 실차감.
+- 출력 안전검사(위험 응답 차단)를 함수에 추가.
+- 선물 주문 확정 → `confirm_gift_order()` 배선.
 
-→ **STEP 1·2 끝나면 알려주세요.** 함수 URL/배포만 되면 STEP 3(앱 연결)부터 제가 바로 잇겠습니다.
+→ **STEP 1·2 끝나면(또는 에러 나면) 알려주세요.** 바로 STEP 3 이어가겠습니다.
 
 ## 함수 구조 (참고)
 ```
 supabase/functions/
   _shared/cors.ts      CORS/JSON 헬퍼
-  _shared/prompts.ts   페르소나+안전정책(서버 권위, 앱 ai_prompts 와 동일 유지)
-  chat/index.ts        인증 → 프롬프트 구성 → OpenAI 호출 → 선물마커 파싱 → 응답
+  _shared/prompts.ts   안전정책(서버 강제) + 선물마커 파싱
+  chat/index.ts        인증 → [안전규칙+systemPrompt] → OpenAI → 선물마커 파싱 → 응답
 ```
+앱측: `lib/services/ai/server_provider.dart` (+ `AI_PROVIDER=server` 선택 로직).
