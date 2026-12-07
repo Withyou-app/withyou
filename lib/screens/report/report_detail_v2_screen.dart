@@ -357,16 +357,18 @@ class _MoodLinePainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round
       ..color = ReportDetailV2Screen._main;
 
-    // 부드러운 곡선 (간단한 중점 기반 쿼드라틱).
+    // 부드러운 곡선 — Catmull-Rom 스플라인을 cubic bezier 로 변환해
+    // "모든 점을 정확히 통과"시킨다(점과 선이 어긋나지 않도록).
     final path = Path()..moveTo(pts.first.dx, pts.first.dy);
     for (var i = 0; i < pts.length - 1; i++) {
-      final mid = Offset(
-        (pts[i].dx + pts[i + 1].dx) / 2,
-        (pts[i].dy + pts[i + 1].dy) / 2,
-      );
-      path.quadraticBezierTo(pts[i].dx, pts[i].dy, mid.dx, mid.dy);
+      final p0 = i == 0 ? pts[i] : pts[i - 1];
+      final p1 = pts[i];
+      final p2 = pts[i + 1];
+      final p3 = (i + 2 < pts.length) ? pts[i + 2] : pts[i + 1];
+      final c1 = Offset(p1.dx + (p2.dx - p0.dx) / 6, p1.dy + (p2.dy - p0.dy) / 6);
+      final c2 = Offset(p2.dx - (p3.dx - p1.dx) / 6, p2.dy - (p3.dy - p1.dy) / 6);
+      path.cubicTo(c1.dx, c1.dy, c2.dx, c2.dy, p2.dx, p2.dy);
     }
-    path.lineTo(pts.last.dx, pts.last.dy);
     canvas.drawPath(path, line);
 
     // 점.
