@@ -20,8 +20,22 @@ class _ChatListV2ScreenState extends State<ChatListV2Screen> {
   static const _cardBg = Color(0xFFFFEBEB);
   static const _msgGray = Color(0xFFC4A4A4);
 
-  static const _filters = ['전체', '구나', '고미', '리미'];
+  static const _filters = ['전체', '즐겨찾기', '구나', '고미', '리미'];
   int _filter = 0;
+
+  // 현재 필터에 보이는 대화의 "원본 인덱스" 목록. (즐겨찾기 토글은 원본 인덱스 기준)
+  List<int> get _visibleIndices {
+    final sel = _filters[_filter];
+    final all = [for (var i = 0; i < _items.length; i++) i];
+    switch (sel) {
+      case '전체':
+        return all;
+      case '즐겨찾기':
+        return all.where(_favorites.contains).toList();
+      default: // 페르소나 이름
+        return all.where((i) => _items[i].$1 == sel).toList();
+    }
+  }
 
   // 즐겨찾기(별) 상태 — 대화 인덱스 기준. 별 탭으로 추가/해제, 로컬에 영구 저장.
   static const _favKey = 'v2_chat_favorites';
@@ -128,20 +142,42 @@ class _ChatListV2ScreenState extends State<ChatListV2Screen> {
               ),
             ),
             const SizedBox(height: 16),
-            // 대화 카드 목록
+            // 대화 카드 목록 (필터 적용)
             Expanded(
-              child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                itemCount: _items.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 12),
-                itemBuilder: (_, i) {
-                  final (name, asset, summary) = _items[i];
-                  return _ConvCard(
-                    name: name,
-                    asset: asset,
-                    summary: summary,
-                    favorited: _favorites.contains(i),
-                    onToggleFavorite: () => _toggleFavorite(i),
+              child: Builder(
+                builder: (_) {
+                  final visible = _visibleIndices;
+                  if (visible.isEmpty) {
+                    return Center(
+                      child: Text(
+                        _filters[_filter] == '즐겨찾기'
+                            ? '즐겨찾기한 대화가 없어요'
+                            : '대화가 없어요',
+                        style: const TextStyle(
+                          fontFamily: 'HumanBeomseokNeo',
+                          fontSize: 14,
+                          color: _msgGray,
+                          fontWeight: FontWeight.w600,
+                          fontVariations: [FontVariation('wght', 600)],
+                        ),
+                      ),
+                    );
+                  }
+                  return ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                    itemCount: visible.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    itemBuilder: (_, j) {
+                      final i = visible[j];
+                      final (name, asset, summary) = _items[i];
+                      return _ConvCard(
+                        name: name,
+                        asset: asset,
+                        summary: summary,
+                        favorited: _favorites.contains(i),
+                        onToggleFavorite: () => _toggleFavorite(i),
+                      );
+                    },
                   );
                 },
               ),
