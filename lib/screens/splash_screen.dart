@@ -58,7 +58,7 @@ class _SplashScreenState extends State<SplashScreen> {
               children: [
                 Image.asset(
                   'assets/brand/sol5_characters.png',
-                  width: w * 356 / 393,
+                  width: w * 0.72,
                   fit: BoxFit.contain,
                 ),
                 const Text.rich(
