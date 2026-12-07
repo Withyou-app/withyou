@@ -9,6 +9,7 @@ import 'services/report_store.dart';
 import 'services/received_gift_store.dart';
 import 'services/safety_log_store.dart';
 import 'services/session_data.dart';
+import 'services/profile_prefs.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,6 +30,7 @@ Future<void> main() async {
       AuthService.instance.currentUser != null) {
     await SessionData.onLogin();
   }
+  await ProfilePrefs.instance.load(); // 표시 이름(호칭) 복원
   AiService.instance.init(); // AI 제공자 선택(.env 기반, 키 없으면 데모)
   runApp(const WithYouApp());
 }

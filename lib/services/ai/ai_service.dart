@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import '../../models/app_user.dart';
 import '../../models/mind_report.dart';
 import '../auth_service.dart';
 import '../backend/supabase_service.dart';
+import '../profile_prefs.dart';
 import 'ai_prompts.dart';
 import 'ai_types.dart';
 import 'claude_provider.dart';
@@ -68,6 +70,16 @@ class AiService {
     }
   }
 
+  /// AI가 부를 사용자 호칭: 로그인 프로필 이름 > 표시 이름(설정) > 없으면 null('친구').
+  AppUser? _effectiveUser() {
+    final cu = AuthService.instance.currentUser;
+    final display = ProfilePrefs.instance.name;
+    if (cu != null) {
+      return cu.name.isNotEmpty ? cu : cu.copyWith(name: display);
+    }
+    return display.isNotEmpty ? AppUser(email: '', name: display) : null;
+  }
+
   /// [persona] 페르소나로 [history] 에 이어질 다음 응답을 만든다.
   /// 선물 추천 마커는 여기서 파싱해 [AiReply.recommendGift] 로 바꾸고 본문에서 제거한다.
   Future<AiReply> reply({
@@ -76,7 +88,7 @@ class AiService {
   }) async {
     final systemPrompt = buildSystemPrompt(
       persona: persona,
-      user: AuthService.instance.currentUser,
+      user: _effectiveUser(),
     );
     final raw = await _provider.generate(
       systemPrompt: systemPrompt,

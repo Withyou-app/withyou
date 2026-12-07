@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../routes/app_routes.dart';
+import '../../services/auth_service.dart';
+import '../../services/profile_prefs.dart';
 import '../../widgets/v2_bottom_nav.dart';
 
 /// v2 마이페이지 화면 (Figma: iPhone 14 & 15 Pro - 91 / 817:1845).
@@ -8,7 +10,7 @@ import '../../widgets/v2_bottom_nav.dart';
 /// 동의 내역 / 로그아웃 / 하단 탭(마이).
 ///
 /// 프로필 사진은 미제공이라 원형 placeholder 로 비워둔다. (asset 채우면 교체)
-class MypageV2Screen extends StatelessWidget {
+class MypageV2Screen extends StatefulWidget {
   const MypageV2Screen({super.key});
 
   static const _bg = Color(0xFFFFF9F2);
@@ -22,6 +24,62 @@ class MypageV2Screen extends StatelessWidget {
   static const _memoryCount = 2;
   static const _sessions = ['Session #1 (구나)', 'Session #2 (라미)'];
   static const _consents = ['개인정보 수집 이용', '뭐 또다른 어떤 내역'];
+
+  @override
+  State<MypageV2Screen> createState() => _MypageV2ScreenState();
+}
+
+class _MypageV2ScreenState extends State<MypageV2Screen> {
+  static const _bg = MypageV2Screen._bg;
+  static const _brown = MypageV2Screen._brown;
+  static const _main = MypageV2Screen._main;
+  static const _gray = MypageV2Screen._gray;
+  static const _hint = MypageV2Screen._hint;
+  static const _email = MypageV2Screen._email;
+  static const _memoryCount = MypageV2Screen._memoryCount;
+  static const _sessions = MypageV2Screen._sessions;
+  static const _consents = MypageV2Screen._consents;
+
+  // AI가 부를 이름(표시 이름). 마이페이지에서 인라인으로 바로 수정.
+  String _name = '';
+  bool _editing = false;
+  final _nameCtl = TextEditingController();
+  final _nameFocus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _name = ProfilePrefs.instance.name;
+  }
+
+  @override
+  void dispose() {
+    _nameCtl.dispose();
+    _nameFocus.dispose();
+    super.dispose();
+  }
+
+  void _startEdit() {
+    setState(() {
+      _editing = true;
+      _nameCtl.text = _name;
+      _nameCtl.selection =
+          TextSelection.collapsed(offset: _nameCtl.text.length);
+    });
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _nameFocus.requestFocus());
+  }
+
+  Future<void> _saveInline() async {
+    final name = _nameCtl.text.trim();
+    await ProfilePrefs.instance.setName(name);
+    await AuthService.instance.setName(name); // 로그인 시 서버 프로필도 갱신(아니면 무시)
+    if (!mounted) return;
+    setState(() {
+      _name = name;
+      _editing = false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,37 +112,100 @@ class MypageV2Screen extends StatelessWidget {
                       children: [
                         _Avatar(),
                         const SizedBox(width: 20),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: const [
-                                Text(
-                                  'ID',
-                                  style: TextStyle(
-                                    fontFamily: 'HumanBeomseokNeo',
-                                    fontSize: 18,
-                                    color: _brown,
-                                    fontWeight: FontWeight.w700,
-                                    fontVariations: [FontVariation('wght', 700)],
-                                  ),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // 이름: 펜 탭 → 그 자리에서 바로(인라인) 수정.
+                              _editing
+                                  ? Row(
+                                      children: [
+                                        Expanded(
+                                          child: TextField(
+                                            controller: _nameCtl,
+                                            focusNode: _nameFocus,
+                                            maxLength: 12,
+                                            textInputAction: TextInputAction.done,
+                                            onSubmitted: (_) => _saveInline(),
+                                            style: const TextStyle(
+                                              fontFamily: 'HumanBeomseokNeo',
+                                              fontSize: 18,
+                                              color: _brown,
+                                              fontWeight: FontWeight.w700,
+                                              fontVariations: [
+                                                FontVariation('wght', 700)
+                                              ],
+                                            ),
+                                            decoration: const InputDecoration(
+                                              isDense: true,
+                                              counterText: '',
+                                              contentPadding:
+                                                  EdgeInsets.only(bottom: 4),
+                                              hintText: 'AI가 부를 이름',
+                                              hintStyle: TextStyle(
+                                                  color: _hint,
+                                                  fontFamily: 'HumanBeomseokNeo'),
+                                              enabledBorder: UnderlineInputBorder(
+                                                borderSide:
+                                                    BorderSide(color: _hint),
+                                              ),
+                                              focusedBorder: UnderlineInputBorder(
+                                                borderSide:
+                                                    BorderSide(color: _main),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        GestureDetector(
+                                          behavior: HitTestBehavior.opaque,
+                                          onTap: _saveInline,
+                                          child: const Icon(Icons.check,
+                                              size: 20, color: _main),
+                                        ),
+                                      ],
+                                    )
+                                  : GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: _startEdit,
+                                      child: Row(
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              _name.isEmpty ? '이름 설정' : _name,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontFamily: 'HumanBeomseokNeo',
+                                                fontSize: 18,
+                                                color: _name.isEmpty
+                                                    ? _hint
+                                                    : _brown,
+                                                fontWeight: FontWeight.w700,
+                                                fontVariations: const [
+                                                  FontVariation('wght', 700)
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          const Icon(Icons.edit,
+                                              size: 15, color: _gray),
+                                        ],
+                                      ),
+                                    ),
+                              const SizedBox(height: 8),
+                              const Text(
+                                _email,
+                                style: TextStyle(
+                                  fontFamily: 'HumanBeomseokNeo',
+                                  fontSize: 15,
+                                  color: _gray,
+                                  fontWeight: FontWeight.w600,
+                                  fontVariations: [FontVariation('wght', 600)],
                                 ),
-                                SizedBox(width: 6),
-                                Icon(Icons.edit, size: 15, color: _gray),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            const Text(
-                              _email,
-                              style: TextStyle(
-                                fontFamily: 'HumanBeomseokNeo',
-                                fontSize: 15,
-                                color: _gray,
-                                fontWeight: FontWeight.w600,
-                                fontVariations: [FontVariation('wght', 600)],
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -196,7 +317,14 @@ class _Avatar extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       alignment: Alignment.center,
-      child: const Icon(Icons.person, size: 46, color: Color(0xFFD4BBA9)),
+      child: Image.asset(
+        'assets/brand/mypage_profile.png',
+        width: 98,
+        height: 98,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) =>
+            const Icon(Icons.person, size: 46, color: Color(0xFFD4BBA9)),
+      ),
     );
   }
 }
