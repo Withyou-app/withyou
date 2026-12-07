@@ -99,9 +99,10 @@ class IntroScreen extends StatelessWidget {
                           '시작하기',
                           style: TextStyle(
                             fontFamily: 'HumanBeomseokNeo',
-                            fontSize: 18,
+                            fontSize: 20,
                             color: Colors.white,
-                            fontVariations: [FontVariation('wght', 600)],
+                            fontWeight: FontWeight.w700,
+                            fontVariations: [FontVariation('wght', 700)],
                           ),
                         ),
                       ),
