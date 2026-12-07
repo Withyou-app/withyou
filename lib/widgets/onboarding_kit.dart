@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 /// 온보딩(가입) 플로우 공용 위젯 모음.
 /// 디자인 토큰: 배경 #FFFCF9, 제목/라벨 #90796A,
 /// 입력창 기본 #F3E6DC·포커스테두리/입력글자 #938072·힌트 #D4BBA9,
-/// 버튼 활성 #FF8E88(흰 글자)·비활성 #995552(글자 #999999).
+/// 버튼 활성 #FF8E88(흰 글자)·비활성 #FAD6D3(글자 #E39891, 파스텔 코랄).
 
 const _kBrown = Color(0xFF90796A);
 const _kInputFill = Color(0xFFF3E6DC);
@@ -11,8 +11,9 @@ const _kInputFillFocused = Color(0xFFFBF5EE);
 const _kInputText = Color(0xFF938072);
 const _kHint = Color(0xFFD4BBA9);
 const _kFillActive = Color(0xFFFF8E88);
-const _kFillDisabled = Color(0xFF995552);
-const _kDisabledText = Color(0xFF999999);
+// 비활성: 탁한 마룬 대신 활성 코랄을 흐리게 한 파스텔 톤(브랜드감 유지).
+const _kFillDisabled = Color(0xFFFAD6D3);
+const _kDisabledText = Color(0xFFE39891);
 const _kTrackFilled = Color(0xFFFF8E88);
 const _kTrackEmpty = Color(0xFFDCD9D4);
 
