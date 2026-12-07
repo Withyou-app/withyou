@@ -24,9 +24,11 @@ class _ChatV2ScreenState extends State<ChatV2Screen> {
   static const _bg = Color(0xFFFFF9F2);
   static const _brown = Color(0xFF90796A);
   static const _aiBubble = Color(0xFFF4E9DC);
-  static const _aiText = Color(0xFFCCB3A3);
+  static const _aiText = Color(0xFFCCB3A3); // 힌트/아이콘용(연한색)
+  static const _aiBubbleText = Color(0xFF6E5A4A); // 말풍선 글자(가독성용 진한 갈색)
   static const _userBubble = Color(0xFFFFC8C5);
-  static const _userText = Color(0xFFF47C76);
+  static const _userText = Color(0xFFF47C76); // 전송 아이콘용(코랄)
+  static const _userBubbleText = Color(0xFF9E3B38); // 말풍선 글자(가독성용 진한 로즈)
   static const _inputBorder = Color(0xFFE8D3B8);
   static const _creditBg = Color(0xFFFCD7D7);
 
@@ -340,7 +342,7 @@ class _AiBubble extends StatelessWidget {
                   fontFamily: 'HumanBeomseokNeo',
                   fontSize: 14,
                   height: 1.3,
-                  color: _ChatV2ScreenState._aiText,
+                  color: _ChatV2ScreenState._aiBubbleText,
                   fontWeight: FontWeight.w600,
                   fontVariations: [FontVariation('wght', 600)],
                 ),
@@ -416,8 +418,8 @@ class _UserBubble extends StatelessWidget {
               fontFamily: 'HumanBeomseokNeo',
               fontSize: 14,
               height: 1.3,
-              color: _ChatV2ScreenState._userText,
-              fontVariations: [FontVariation('wght', 400)],
+              color: _ChatV2ScreenState._userBubbleText,
+              fontVariations: [FontVariation('wght', 500)],
             ),
           ),
         ),
