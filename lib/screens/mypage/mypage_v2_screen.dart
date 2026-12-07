@@ -20,7 +20,6 @@ class MypageV2Screen extends StatefulWidget {
   static const _hint = Color(0xFFD4BBA9);
 
   // 임시 표시값.
-  static const _email = 'dlapdlf@gamil.com';
   static const _memoryCount = 2;
   static const _sessions = ['Session #1 (구나)', 'Session #2 (라미)'];
   static const _consents = ['개인정보 수집 이용', '뭐 또다른 어떤 내역'];
@@ -35,7 +34,6 @@ class _MypageV2ScreenState extends State<MypageV2Screen> {
   static const _main = MypageV2Screen._main;
   static const _gray = MypageV2Screen._gray;
   static const _hint = MypageV2Screen._hint;
-  static const _email = MypageV2Screen._email;
   static const _memoryCount = MypageV2Screen._memoryCount;
   static const _sessions = MypageV2Screen._sessions;
   static const _consents = MypageV2Screen._consents;
@@ -193,17 +191,6 @@ class _MypageV2ScreenState extends State<MypageV2Screen> {
                                         ],
                                       ),
                                     ),
-                              const SizedBox(height: 8),
-                              const Text(
-                                _email,
-                                style: TextStyle(
-                                  fontFamily: 'HumanBeomseokNeo',
-                                  fontSize: 15,
-                                  color: _gray,
-                                  fontWeight: FontWeight.w600,
-                                  fontVariations: [FontVariation('wght', 600)],
-                                ),
-                              ),
                             ],
                           ),
                         ),
