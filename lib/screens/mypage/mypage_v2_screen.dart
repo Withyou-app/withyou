@@ -50,6 +50,10 @@ class _MypageV2ScreenState extends State<MypageV2Screen> {
   void initState() {
     super.initState();
     _name = ProfilePrefs.instance.name;
+    // 입력창 밖을 탭(포커스 해제)하면 자동 저장.
+    _nameFocus.addListener(() {
+      if (!_nameFocus.hasFocus && _editing) _saveInline();
+    });
   }
 
   @override
@@ -120,17 +124,8 @@ class _MypageV2ScreenState extends State<MypageV2Screen> {
                               _editing
                                   ? Row(
                                       children: [
-                                        Expanded(
-                                          child: Container(
-                                            height: 40,
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 14),
-                                            alignment: Alignment.center,
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFFF3E6DC),
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
-                                            ),
+                                        Flexible(
+                                          child: IntrinsicWidth(
                                             child: TextField(
                                               controller: _nameCtl,
                                               focusNode: _nameFocus,
@@ -141,7 +136,7 @@ class _MypageV2ScreenState extends State<MypageV2Screen> {
                                               cursorColor: _main,
                                               style: const TextStyle(
                                                 fontFamily: 'HumanBeomseokNeo',
-                                                fontSize: 16,
+                                                fontSize: 18,
                                                 color: _brown,
                                                 fontWeight: FontWeight.w700,
                                                 fontVariations: [
@@ -151,32 +146,24 @@ class _MypageV2ScreenState extends State<MypageV2Screen> {
                                               decoration: const InputDecoration(
                                                 isCollapsed: true,
                                                 counterText: '',
+                                                filled: false,
+                                                contentPadding: EdgeInsets.zero,
                                                 border: InputBorder.none,
+                                                enabledBorder: InputBorder.none,
+                                                focusedBorder: InputBorder.none,
                                                 hintText: '이름',
                                                 hintStyle: TextStyle(
                                                   color: _hint,
                                                   fontFamily: 'HumanBeomseokNeo',
-                                                  fontWeight: FontWeight.w600,
+                                                  fontWeight: FontWeight.w700,
                                                 ),
                                               ),
                                             ),
                                           ),
                                         ),
-                                        const SizedBox(width: 8),
-                                        GestureDetector(
-                                          behavior: HitTestBehavior.opaque,
-                                          onTap: _saveInline,
-                                          child: Container(
-                                            width: 40,
-                                            height: 40,
-                                            decoration: const BoxDecoration(
-                                              color: _main,
-                                              shape: BoxShape.circle,
-                                            ),
-                                            child: const Icon(Icons.check,
-                                                size: 20, color: Colors.white),
-                                          ),
-                                        ),
+                                        const SizedBox(width: 6),
+                                        const Icon(Icons.edit,
+                                            size: 15, color: _gray),
                                       ],
                                     )
                                   : GestureDetector(
