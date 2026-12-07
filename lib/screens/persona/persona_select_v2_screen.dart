@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../routes/app_routes.dart';
+import '../../services/profile_prefs.dart';
 import '../../widgets/v2_bottom_nav.dart';
 
 /// 페르소나 선택 화면 (Figma: iPhone 14 & 15 Pro - 83 / 714:668).
@@ -177,7 +178,11 @@ class _PersonaSelectV2ScreenState extends State<PersonaSelectV2Screen> {
           SizedBox(
             height: 165,
             width: 181,
-            child: Image.asset(p.asset, fit: BoxFit.contain),
+            // 구나 원본은 여백 없이 꽉 찬 세로형이라 다른 캐릭터보다 커 보임 → 여백으로 맞춤.
+            child: Padding(
+              padding: EdgeInsets.all(p.name == '구나' ? 16 : 0),
+              child: Image.asset(p.asset, fit: BoxFit.contain),
+            ),
           ),
           const SizedBox(height: 6),
           Stack(
@@ -202,7 +207,13 @@ class _PersonaSelectV2ScreenState extends State<PersonaSelectV2Screen> {
           ),
           const SizedBox(height: 18),
           Text(
-            p.desc,
+            // 'ID님' → 사용자가 설정한 이름(없으면 '당신').
+            p.desc.replaceAll(
+              'ID님',
+              ProfilePrefs.instance.name.isEmpty
+                  ? '당신'
+                  : '${ProfilePrefs.instance.name}님',
+            ),
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontFamily: 'HumanBeomseokNeo',
