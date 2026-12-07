@@ -20,6 +20,7 @@ class MypageV2Screen extends StatefulWidget {
   static const _hint = Color(0xFFD4BBA9);
 
   // 임시 표시값.
+  static const _email = 'dlapdlf@gamil.com';
   static const _memoryCount = 2;
   static const _sessions = ['Session #1 (구나)', 'Session #2 (라미)'];
   static const _consents = ['개인정보 수집 이용', '뭐 또다른 어떤 내역'];
@@ -34,6 +35,7 @@ class _MypageV2ScreenState extends State<MypageV2Screen> {
   static const _main = MypageV2Screen._main;
   static const _gray = MypageV2Screen._gray;
   static const _hint = MypageV2Screen._hint;
+  static const _email = MypageV2Screen._email;
   static const _memoryCount = MypageV2Screen._memoryCount;
   static const _sessions = MypageV2Screen._sessions;
   static const _consents = MypageV2Screen._consents;
@@ -114,52 +116,66 @@ class _MypageV2ScreenState extends State<MypageV2Screen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // 이름: 펜 탭 → 그 자리에서 바로(인라인) 수정.
+                              // 이름: 탭하면 그 자리에서 둥근 입력칸 + 체크로 바로 수정.
                               _editing
                                   ? Row(
                                       children: [
                                         Expanded(
-                                          child: TextField(
-                                            controller: _nameCtl,
-                                            focusNode: _nameFocus,
-                                            maxLength: 12,
-                                            textInputAction: TextInputAction.done,
-                                            onSubmitted: (_) => _saveInline(),
-                                            style: const TextStyle(
-                                              fontFamily: 'HumanBeomseokNeo',
-                                              fontSize: 18,
-                                              color: _brown,
-                                              fontWeight: FontWeight.w700,
-                                              fontVariations: [
-                                                FontVariation('wght', 700)
-                                              ],
+                                          child: Container(
+                                            height: 40,
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 14),
+                                            alignment: Alignment.center,
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFF3E6DC),
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
                                             ),
-                                            decoration: const InputDecoration(
-                                              isDense: true,
-                                              counterText: '',
-                                              contentPadding:
-                                                  EdgeInsets.only(bottom: 4),
-                                              hintText: 'AI가 부를 이름',
-                                              hintStyle: TextStyle(
-                                                  color: _hint,
-                                                  fontFamily: 'HumanBeomseokNeo'),
-                                              enabledBorder: UnderlineInputBorder(
-                                                borderSide:
-                                                    BorderSide(color: _hint),
+                                            child: TextField(
+                                              controller: _nameCtl,
+                                              focusNode: _nameFocus,
+                                              maxLength: 12,
+                                              textInputAction:
+                                                  TextInputAction.done,
+                                              onSubmitted: (_) => _saveInline(),
+                                              cursorColor: _main,
+                                              style: const TextStyle(
+                                                fontFamily: 'HumanBeomseokNeo',
+                                                fontSize: 16,
+                                                color: _brown,
+                                                fontWeight: FontWeight.w700,
+                                                fontVariations: [
+                                                  FontVariation('wght', 700)
+                                                ],
                                               ),
-                                              focusedBorder: UnderlineInputBorder(
-                                                borderSide:
-                                                    BorderSide(color: _main),
+                                              decoration: const InputDecoration(
+                                                isCollapsed: true,
+                                                counterText: '',
+                                                border: InputBorder.none,
+                                                hintText: '이름',
+                                                hintStyle: TextStyle(
+                                                  color: _hint,
+                                                  fontFamily: 'HumanBeomseokNeo',
+                                                  fontWeight: FontWeight.w600,
+                                                ),
                                               ),
                                             ),
                                           ),
                                         ),
-                                        const SizedBox(width: 6),
+                                        const SizedBox(width: 8),
                                         GestureDetector(
                                           behavior: HitTestBehavior.opaque,
                                           onTap: _saveInline,
-                                          child: const Icon(Icons.check,
-                                              size: 20, color: _main),
+                                          child: Container(
+                                            width: 40,
+                                            height: 40,
+                                            decoration: const BoxDecoration(
+                                              color: _main,
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: const Icon(Icons.check,
+                                                size: 20, color: Colors.white),
+                                          ),
                                         ),
                                       ],
                                     )
@@ -191,6 +207,17 @@ class _MypageV2ScreenState extends State<MypageV2Screen> {
                                         ],
                                       ),
                                     ),
+                              const SizedBox(height: 8),
+                              const Text(
+                                _email,
+                                style: TextStyle(
+                                  fontFamily: 'HumanBeomseokNeo',
+                                  fontSize: 15,
+                                  color: _gray,
+                                  fontWeight: FontWeight.w600,
+                                  fontVariations: [FontVariation('wght', 600)],
+                                ),
+                              ),
                             ],
                           ),
                         ),
