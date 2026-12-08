@@ -50,6 +50,15 @@ class MindReport {
   /// 목록 카드 제목: 상대 이름 기반.
   String get title => '$persona와의 대화';
 
+  /// 한 줄 요약(제목용) — 요약의 첫 문장만. 없으면 빈 문자열.
+  String get headline {
+    final s = summary.trim();
+    if (s.isEmpty) return '';
+    final m = RegExp(r'[.!?。\n]').firstMatch(s);
+    final first = m == null ? s : s.substring(0, m.start);
+    return first.trim();
+  }
+
   MindReport copyWith({String? memo}) => MindReport(
         persona: persona,
         emotions: emotions,
