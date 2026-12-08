@@ -84,7 +84,11 @@ String buildSafetyRules() {
 }
 
 // ── 3) 대화용 시스템 프롬프트 (페르소나 + 안전) ──────────────────────────
-String buildSystemPrompt({required String persona, AppUser? user}) {
+String buildSystemPrompt({
+  required String persona,
+  AppUser? user,
+  List<String> memories = const [],
+}) {
   final trait = kPersonaTraits[persona] ?? kPersonaTraits['구나']!;
   final name = (user?.name.isNotEmpty ?? false) ? user!.name : '친구';
 
@@ -92,6 +96,13 @@ String buildSystemPrompt({required String persona, AppUser? user}) {
     if ((user?.bio ?? '').isNotEmpty) '자기소개: ${user!.bio}',
     if ((user?.humor ?? '').isNotEmpty) '유머 취향: ${user!.humor}',
   ].join('\n');
+
+  // 저장된 개인 메모리(이전 대화에서 알게 된 것) 주입 → AI가 '기억'하게.
+  final memoryBlock = memories.isEmpty
+      ? ''
+      : '\n[기억하고 있는 것 — 이전 대화에서 알게 된 상대에 대한 메모리]\n'
+          '${memories.take(20).map((m) => '- $m').join('\n')}\n'
+          '위 내용을 자연스럽게 참고하되, 매번 나열하거나 "기억하고 있다"고 티내지 않는다.';
 
   return '''
 너는 withyou+ 앱의 AI 감정친구 '$persona'야.
@@ -115,7 +126,24 @@ ${buildSafetyRules()}
 - 선물은 아래 목록 중 맥락에 가장 어울리는 하나를 그대로 고른다:
   ${kGiftsV2.map((g) => g.name).join(', ')}
 - 남발 금지. 위기 상황에선 절대 선물 신호를 내지 않는다(안전 우선).
-${profile.isEmpty ? '' : '\n[상대 프로필]\n$profile'}
+${profile.isEmpty ? '' : '\n[상대 프로필]\n$profile'}$memoryBlock
+''';
+}
+
+/// 대화 종료 시 '사용자에 대해 기억할 사실'을 뽑는 프롬프트(JSON).
+String buildMemoryPrompt() {
+  return '''
+너는 사용자와 대화한 AI야. 지금까지의 대화에서 '앞으로도 기억하면 좋을, 사용자에 대한
+사실/선호/상황'을 짧게 추출해라.
+
+반드시 아래 JSON '만' 출력. 다른 말/마크다운/코드블록 금지.
+{"memories": ["항목1", "항목2"]}
+
+규칙:
+- 0~3개. 기억할 가치가 없으면 빈 배열 [].
+- 각 항목은 한 문장(간결한 사실). 예: "이직 준비 중", "커피를 좋아함", "발표를 앞두고 긴장함".
+- 일시적 잡담·인사·그날그날 기분 변동은 제외. 지속적으로 유효한 것만.
+- 민감정보(건강 상세·정치·종교·성적지향 등)와 위기/자해 관련 내용은 메모리로 저장하지 않는다.
 ''';
 }
 

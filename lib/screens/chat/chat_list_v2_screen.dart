@@ -449,6 +449,16 @@ class _ConvCard extends StatelessWidget {
               ),
             ),
           ),
+          // "..." — 이 대화만 잠금/삭제 (원하는 몇 개만 잠글 수 있게).
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onLongPress,
+            child: const Padding(
+              padding: EdgeInsets.all(4),
+              child:
+                  Icon(Icons.more_vert, size: 20, color: Color(0xFFC7B6A6)),
+            ),
+          ),
         ],
       ),
     ),
