@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../models/gift_v2.dart';
+import '../../services/received_gift_store.dart';
+import '../../widgets/gift_image.dart';
 
 /// v2 선물 구매(상세) 화면 (Figma: iPhone 14 & 15 Pro - 96 / 899:2042).
 ///
@@ -25,6 +27,57 @@ class _GiftPurchaseV2ScreenState extends State<GiftPurchaseV2Screen> {
 
   static const _ownedCredit = 16;
   int _qty = 1;
+
+  TextStyle _neo(double size, Color color, {int w = 700}) => TextStyle(
+        fontFamily: 'HumanBeomseokNeo',
+        fontSize: size,
+        color: color,
+        fontWeight: FontWeight.w700,
+        fontVariations: [FontVariation('wght', w.toDouble())],
+      );
+
+  /// 구매하기 — 크레딧 확인 → 확인 다이얼로그 → 받은 선물 기록 → 완료 안내 → 뒤로.
+  /// (실제 결제(PG)는 백엔드 연동 시 교체)
+  Future<void> _purchase(GiftV2 product) async {
+    final total = product.credit * _qty;
+    if (total > _ownedCredit) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('보유 크레딧이 부족해요')),
+      );
+      return;
+    }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: _bg,
+        title: Text('이 선물을 구매할까요?', style: _neo(17, _brown)),
+        content: Text('${product.name} $_qty개 · $total 크레딧이 차감돼요.',
+            style: _neo(14, _gray, w: 600)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('취소', style: _neo(14, _gray)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('구매', style: _neo(14, _main)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final now = DateTime.now();
+    String two(int n) => n.toString().padLeft(2, '0');
+    final at = '${now.year}.${two(now.month)}.${two(now.day)}';
+    for (var i = 0; i < _qty; i++) {
+      await ReceivedGiftStore.instance.add(product.slug, at);
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('구매가 완료되었어요 🎁')),
+    );
+    Navigator.of(context).maybePop();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -72,10 +125,7 @@ class _GiftPurchaseV2ScreenState extends State<GiftPurchaseV2Screen> {
                   children: [
                     // 상품 카드
                     _ProductCard(
-                      name: product.name,
-                      desc: product.desc,
-                      credit: product.credit,
-                      asset: product.asset,
+                      gift: product,
                       qty: _qty,
                       onMinus: () =>
                           setState(() => _qty > 1 ? _qty-- : null),
@@ -115,7 +165,7 @@ class _GiftPurchaseV2ScreenState extends State<GiftPurchaseV2Screen> {
                   borderRadius: BorderRadius.circular(12),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(12),
-                    onTap: () {},
+                    onTap: () => _purchase(product),
                     child: const Center(
                       child: Text(
                         '구매하기',
@@ -186,26 +236,17 @@ class _CreditBadge extends StatelessWidget {
 
 class _ProductCard extends StatelessWidget {
   const _ProductCard({
-    required this.name,
-    required this.desc,
-    required this.credit,
-    required this.asset,
+    required this.gift,
     required this.qty,
     required this.onMinus,
     required this.onPlus,
   });
-  final String name;
-  final String desc;
-  final int credit;
-  final String asset;
+  final GiftV2 gift;
   final int qty;
   final VoidCallback onMinus;
   final VoidCallback onPlus;
 
-  String get _priceText => '${credit.toString().replaceAllMapped(
-        RegExp(r'(\d)(?=(\d{3})+$)'),
-        (m) => '${m[1]},',
-      )} 크레딧';
+  String get _priceText => gift.creditLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -235,34 +276,7 @@ class _ProductCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
             clipBehavior: Clip.antiAlias,
-            child: Image.asset(
-              asset,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.image_outlined,
-                        size: 30, color: Color(0xFFD4BBA9)),
-                    const SizedBox(height: 6),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: Text(
-                        name,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontFamily: 'HumanBeomseokNeo',
-                          fontSize: 12,
-                          color: Color(0xFFBBA089),
-                          fontWeight: FontWeight.w700,
-                          fontVariations: [FontVariation('wght', 700)],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            child: GiftImage(gift: gift),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -270,7 +284,7 @@ class _ProductCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  name,
+                  gift.name,
                   style: const TextStyle(
                     fontFamily: 'HumanBeomseokNeo',
                     fontSize: 18,
@@ -281,7 +295,7 @@ class _ProductCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  desc,
+                  gift.desc,
                   style: const TextStyle(
                     fontFamily: 'HumanBeomseokNeo',
                     fontSize: 12,
