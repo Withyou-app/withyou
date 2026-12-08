@@ -56,7 +56,6 @@ class ReportListV2Screen extends StatelessWidget {
                         onTap: () => Navigator.of(context)
                             .pushNamed(AppRoutes.reportDetailV2),
                         child: const _ReportCard(
-                          title: '대화 제목',
                           summary: '대화 내용 요약',
                           date: '2026.08.08',
                         ),
@@ -75,7 +74,6 @@ class ReportListV2Screen extends StatelessWidget {
                             AppRoutes.reportDetailV2,
                             arguments: r),
                         child: _ReportCard(
-                          title: r.title,
                           summary: r.summary.isEmpty ? '대화 요약' : r.summary,
                           date: _dateLabel(r.createdAt),
                         ),
@@ -111,16 +109,14 @@ class ReportListV2Screen extends StatelessWidget {
 }
 
 class _ReportCard extends StatelessWidget {
-  const _ReportCard(
-      {required this.title, required this.summary, required this.date});
-  final String title;
+  const _ReportCard({required this.summary, required this.date});
   final String summary;
   final String date;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -132,37 +128,24 @@ class _ReportCard extends StatelessWidget {
           ),
         ],
       ),
+      // 누구와 했는지(페르소나)는 빼고, 대화 요약을 한 줄로 바로 보여준다.
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontFamily: 'HumanBeomseokNeo',
-                    fontSize: 16,
-                    color: ReportListV2Screen._brown,
-                    fontWeight: FontWeight.w700,
-                    fontVariations: [FontVariation('wght', 700)],
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  summary,
-                  style: const TextStyle(
-                    fontFamily: 'HumanBeomseokNeo',
-                    fontSize: 14,
-                    color: ReportListV2Screen._gray,
-                    fontWeight: FontWeight.w600,
-                    fontVariations: [FontVariation('wght', 600)],
-                  ),
-                ),
-              ],
+            child: Text(
+              summary,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontFamily: 'HumanBeomseokNeo',
+                fontSize: 15,
+                color: ReportListV2Screen._brown,
+                fontWeight: FontWeight.w700,
+                fontVariations: [FontVariation('wght', 700)],
+              ),
             ),
           ),
+          const SizedBox(width: 12),
           Text(
             date,
             style: const TextStyle(
