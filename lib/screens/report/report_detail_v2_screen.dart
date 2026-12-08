@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/mind_report.dart';
 import '../../routes/app_routes.dart';
+import '../../services/emotion_valence.dart';
+import '../../services/report_store.dart';
 import '../../widgets/v2_bottom_nav.dart';
 
 /// v2 리포트 상세 / 마음기록 화면 (Figma: iPhone 14 & 15 Pro - 95 / 876:887).
@@ -24,9 +26,6 @@ class ReportDetailV2Screen extends StatefulWidget {
   static const _topEmotion = '행복';
   static const _topPercent = 36;
 
-  // 감정 변화 라인차트 (0=행복 top ~ 1=슬픔 bottom).
-  static const _moodPoints = [0.44, 0.21, 0.56, 0.75, 0.43];
-
   @override
   State<ReportDetailV2Screen> createState() => _ReportDetailV2ScreenState();
 }
@@ -39,7 +38,6 @@ class _ReportDetailV2ScreenState extends State<ReportDetailV2Screen> {
   static const _noread = ReportDetailV2Screen._noread;
   static const _topEmotion = ReportDetailV2Screen._topEmotion;
   static const _topPercent = ReportDetailV2Screen._topPercent;
-  static const _moodPoints = ReportDetailV2Screen._moodPoints;
   // 요약 본문: 기존 _noread(#CBC0B4)는 너무 연해 안 보여서 진한 톤으로.
   static const _summaryText = Color(0xFF6E5A4A);
 
@@ -86,6 +84,17 @@ class _ReportDetailV2ScreenState extends State<ReportDetailV2Screen> {
         : '오늘은 일상 속 소소한 즐거움과 만족감을 통해 행복을 느꼈으며, 긍정적이고 활기찬 하루를 보냈다.';
     final noteKey = 'v2_mood_note_${title}_${report?.createdAt ?? ''}';
     _loadNote(noteKey);
+    // 도넛 %: 현재 리포트 감정의 긍정도(valence)로 산출.
+    final percent = report != null
+        ? (reportValence(report.emotions) * 100).round()
+        : _topPercent;
+    // 감정 변화: 최근 리포트(최신순)를 오래된→최신으로, 각 리포트의 '부정도
+    // (1-valence)'를 y로(위=긍정, 아래=부정). 2개 미만이면 빈 상태 표시.
+    final recent =
+        ReportStore.instance.reports.take(7).toList().reversed.toList();
+    final List<double>? moodPoints = recent.length >= 2
+        ? [for (final r in recent) 1 - reportValence(r.emotions)]
+        : null;
     return Scaffold(
       backgroundColor: _bg,
       body: SafeArea(
@@ -123,7 +132,7 @@ class _ReportDetailV2ScreenState extends State<ReportDetailV2Screen> {
                         width: 156,
                         height: 156,
                         child: _EmotionDonut(
-                          percent: _topPercent,
+                          percent: percent,
                           label: emotion,
                         ),
                       ),
@@ -164,38 +173,56 @@ class _ReportDetailV2ScreenState extends State<ReportDetailV2Screen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    SizedBox(
-                      height: 120,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // y축 감정 얼굴
-                          const SizedBox(
-                            width: 24,
-                            height: 112,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Icon(Icons.sentiment_satisfied_alt,
-                                    size: 24, color: _noread),
-                                Icon(Icons.sentiment_neutral,
-                                    size: 24, color: _noread),
-                                Icon(Icons.sentiment_dissatisfied,
-                                    size: 24, color: _noread),
-                              ],
-                            ),
+                    if (moodPoints == null)
+                      Container(
+                        height: 88,
+                        alignment: Alignment.centerLeft,
+                        child: const Text(
+                          '감정 변화 그래프는 대화를 2번 이상 나누면 보여드려요.',
+                          style: TextStyle(
+                            fontFamily: 'HumanBeomseokNeo',
+                            fontSize: 13,
+                            height: 1.4,
+                            color: _noread,
+                            fontWeight: FontWeight.w600,
+                            fontVariations: [FontVariation('wght', 600)],
                           ),
-                          const SizedBox(width: 25),
-                          // 라인차트
-                          Expanded(
-                            child: CustomPaint(
-                              painter: _MoodLinePainter(_moodPoints),
-                              child: const SizedBox.expand(),
+                        ),
+                      )
+                    else
+                      SizedBox(
+                        height: 120,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // y축 감정 얼굴
+                            const SizedBox(
+                              width: 24,
+                              height: 112,
+                              child: Column(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Icon(Icons.sentiment_satisfied_alt,
+                                      size: 24, color: _noread),
+                                  Icon(Icons.sentiment_neutral,
+                                      size: 24, color: _noread),
+                                  Icon(Icons.sentiment_dissatisfied,
+                                      size: 24, color: _noread),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 25),
+                            // 라인차트(실데이터)
+                            Expanded(
+                              child: CustomPaint(
+                                painter: _MoodLinePainter(moodPoints),
+                                child: const SizedBox.expand(),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
                     const SizedBox(height: 28),
                     // 오늘 내 마음 기록
                     const Text(
@@ -344,10 +371,10 @@ class _EmotionDonut extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              '$percent%',
+              '긍정 $percent%',
               style: const TextStyle(
                 fontFamily: 'HumanBeomseokNeo',
-                fontSize: 20,
+                fontSize: 15,
                 color: ReportDetailV2Screen._main,
                 fontWeight: FontWeight.w700,
                 fontVariations: [FontVariation('wght', 700)],
