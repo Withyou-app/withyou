@@ -14,6 +14,7 @@ class GiftV2 {
     required this.desc,
     required this.asset,
     required this.url,
+    this.imageUrl = '',
   });
 
   final String slug;
@@ -23,6 +24,9 @@ class GiftV2 {
   final String desc; // 상세 설명(구매/상세용)
   final String asset; // assets/gifts/<slug>.png
   final String url; // 구매/상세 링크
+  // 상품 페이지에서 가져온 이미지(og:image 등). 비면 asset → placeholder 폴백.
+  // ⚠️ 쇼핑몰 핫링크 보호로 로드가 막힐 수 있음(그 경우 자동 폴백).
+  final String imageUrl;
 
   String get creditLabel => '${_comma(credit)} 크레딧';
 
@@ -56,6 +60,7 @@ const List<GiftV2> kGiftsV2 = [
     desc: '카페인 없이 우려 마시는 캐모마일 허브차 티백이에요.',
     asset: 'assets/gifts/decaf_tea.png',
     url: 'https://www.imarket.co.kr/p/FD0906',
+    imageUrl: 'https://fs.arumnet.com/image/N3540ITPKQ/item/FD0906/4.jpg',
   ),
   GiftV2(
     slug: 'dripbag_coffee',
@@ -83,6 +88,7 @@ const List<GiftV2> kGiftsV2 = [
     desc: '부드러운 우유 맛의 가나 마일드 초콜릿이에요.',
     asset: 'assets/gifts/chocolate.png',
     url: 'https://m.lottesweetmall.com/product/%EA%B0%80%EB%82%98-%EB%A7%88%EC%9D%BC%EB%93%9C-34g/60/category/77/display/1/',
+    imageUrl: 'https://m.lottesweetmall.com/web/product/big/202212/334afdeaa5322b772d8c2318f9b439bd.png',
   ),
   GiftV2(
     slug: 'nuts',
@@ -110,6 +116,8 @@ const List<GiftV2> kGiftsV2 = [
     desc: '가방이나 열쇠에 달아 사용하는 아크릴 키링이에요.',
     asset: 'assets/gifts/keyring.png',
     url: 'https://www.10x10.co.kr/shopping/category_prd.asp?itemid=5076674',
+    imageUrl:
+        'https://thumbnail.10x10.co.kr/webimage/image/basic600/507/B005076674-6.jpg?cmd=thumb&w=1200&h=1200&fit=true&ws=false',
   ),
   GiftV2(
     slug: 'wrist_guard',
@@ -119,6 +127,8 @@ const List<GiftV2> kGiftsV2 = [
     desc: '손목을 감싸 보호하는 손목보호대예요.',
     asset: 'assets/gifts/wrist_guard.png',
     url: 'https://gglindaclip.cafe24.com/m/product/detail.html?product_no=22',
+    imageUrl:
+        'https://gglindaclip.cafe24.com/web/product/big/202209/d38256f352468a7bed864e064cffd0e3.png',
   ),
   GiftV2(
     slug: 'hot_pack',
@@ -128,6 +138,8 @@ const List<GiftV2> kGiftsV2 = [
     desc: '주머니에 넣어 손을 데우는 미니 일회용 핫팩이에요.',
     asset: 'assets/gifts/hot_pack.png',
     url: 'https://www.designever.co.kr/goods/goods_view.php?goodsNo=1210755011',
+    imageUrl:
+        'https://godomall.speedycdn.net/70e8c239542260c561de5ac3dff60b29/goods/1210755011/image/detail/1210755009_detail_082.jpg',
   ),
 ];
 

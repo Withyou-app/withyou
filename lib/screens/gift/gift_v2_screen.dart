@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../models/gift_v2.dart';
 import '../../routes/app_routes.dart';
+import '../../widgets/gift_image.dart';
 import '../../widgets/v2_bottom_nav.dart';
 
 /// v2 선물(기프트 스토어) 화면 (Figma: iPhone 14 & 15 Pro - 81 / 740:652).
@@ -193,8 +194,8 @@ class _ProductCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 상품 이미지 (placeholder)
-          _ProductImage(asset: product.asset, label: product.name),
+          // 상품 이미지 (네트워크 → asset → placeholder)
+          _ProductImage(gift: product),
           const SizedBox(width: 14),
           // 텍스트 + 스테퍼
           Expanded(
@@ -262,33 +263,8 @@ class _ProductCard extends StatelessWidget {
 /// 상품 사진 (148×148). asset(assets/gifts/<파일>.png) 이 있으면 이미지,
 /// 아직 없으면 상품명 placeholder 박스. → 해당 경로에 사진을 넣으면 자동 표시.
 class _ProductImage extends StatelessWidget {
-  const _ProductImage({required this.asset, required this.label});
-  final String asset;
-  final String label;
-
-  Widget _placeholder() => Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.image_outlined, size: 28, color: Color(0xFFD4BBA9)),
-            const SizedBox(height: 6),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontFamily: 'HumanBeomseokNeo',
-                  fontSize: 12,
-                  color: Color(0xFFBBA089),
-                  fontWeight: FontWeight.w700,
-                  fontVariations: [FontVariation('wght', 700)],
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
+  const _ProductImage({required this.gift});
+  final GiftV2 gift;
 
   @override
   Widget build(BuildContext context) {
@@ -300,11 +276,7 @@ class _ProductImage extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Image.asset(
-        asset,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => _placeholder(),
-      ),
+      child: GiftImage(gift: gift),
     );
   }
 }
