@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../models/crisis_resources.dart';
 import '../../models/gift_v2.dart';
 import '../../routes/app_routes.dart';
 import '../../services/ai/ai_service.dart';
 import '../../services/ai/ai_types.dart';
 import '../../services/report_store.dart';
+import '../../services/safety_log_store.dart';
+import '../../services/safety_service.dart';
 
 /// v2 채팅 화면 (Figma: iPhone 14 & 15 Pro - 86 / 767:691).
 ///
@@ -76,19 +80,38 @@ class _ChatV2ScreenState extends State<ChatV2Screen> {
     final text = _controller.text.trim();
     if (text.isEmpty || _sending) return;
     _controller.clear();
+    final risk = SafetyService.classify(text);
     setState(() {
       _msgs.add(_Msg(fromUser: true, text: text));
+      // 고위험 발화: 검증된 긴급 자원 카드를 즉시 띄운다(안전 우선).
+      if (risk == SafetyLevel.high) {
+        _msgs.add(_Msg(fromUser: false, text: '', crisis: true));
+      }
       _history.add(AiMessage(role: AiRole.user, text: text));
       _sending = true;
     });
+    // 위험 로그 기록(medium/high). 원문은 관리자 모니터링용.
+    if (risk != SafetyLevel.low) {
+      SafetyLogStore.instance.log(
+        risk,
+        risk == SafetyLevel.high ? '위기 자원 카드 표시' : '안전 안내 문구 추가',
+        text: text,
+      );
+    }
     _scrollToBottom();
     try {
       final reply =
           await AiService.instance.reply(persona: _persona, history: _history);
-      final gift = reply.recommendGift ? giftV2ByName(reply.giftName) : null;
+      // medium: 답변 끝에 안전 안내 1문장. 위기(선물 차단): low 일 때만 선물.
+      final replyText = risk == SafetyLevel.medium
+          ? reply.text + SafetyService.mediumNotice
+          : reply.text;
+      final gift = (reply.recommendGift && risk == SafetyLevel.low)
+          ? giftV2ByName(reply.giftName)
+          : null;
       if (!mounted) return;
       setState(() {
-        _msgs.add(_Msg(fromUser: false, text: reply.text, gift: gift));
+        _msgs.add(_Msg(fromUser: false, text: replyText, gift: gift));
         _history.add(AiMessage(role: AiRole.model, text: reply.text));
         _sending = false;
       });
@@ -228,6 +251,7 @@ class _ChatV2ScreenState extends State<ChatV2Screen> {
                             return const _TypingBubble();
                           }
                           final m = _msgs[i];
+                          if (m.crisis) return const _CrisisCard();
                           if (m.fromUser) return _UserBubble(m.text);
                           return _AiBubble(
                             text: m.text,
@@ -321,10 +345,16 @@ class _ChatV2ScreenState extends State<ChatV2Screen> {
 
 /// 화면 표시용 메시지(+ AI가 추천한 선물).
 class _Msg {
-  _Msg({required this.fromUser, required this.text, this.gift});
+  _Msg({
+    required this.fromUser,
+    required this.text,
+    this.gift,
+    this.crisis = false,
+  });
   final bool fromUser;
   final String text;
   final GiftV2? gift;
+  final bool crisis; // 위기 자원 카드 메시지
 }
 
 class _AiBubble extends StatelessWidget {
@@ -476,6 +506,137 @@ class _TypingBubble extends StatelessWidget {
               fontVariations: [FontVariation('wght', 700)],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 위기(고위험) 발화 감지 시 띄우는 긴급 도움 카드.
+/// 번호는 AI가 아니라 '앱'이 제공하는 검증된 자원(crisis_resources.dart).
+/// 탭하면 바로 전화 연결(tel:). EAP 번호 미설정 시 안내만 표시.
+class _CrisisCard extends StatelessWidget {
+  const _CrisisCard();
+
+  static const _brown = Color(0xFF90796A);
+  static const _main = Color(0xFFFF8E88);
+  static const _gray = Color(0xFFB79E8E);
+
+  Future<void> _call(String phone) async {
+    final uri = Uri(scheme: 'tel', path: phone);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri);
+    }
+  }
+
+  TextStyle _t(double size, Color c, {int w = 700}) => TextStyle(
+        fontFamily: 'HumanBeomseokNeo',
+        fontSize: size,
+        color: c,
+        fontWeight: FontWeight.w700,
+        fontVariations: [FontVariation('wght', w.toDouble())],
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final resources = [...kNationalCrisisResources, kEapCrisisResource];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF1EF),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFFFC8C5)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.favorite_rounded, size: 18, color: _main),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text('혼자 견디지 않아도 괜찮아요', style: _t(15, _brown)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '지금 많이 힘들다면, 아래로 바로 연결해 전문가와 이야기할 수 있어요.',
+              style: _t(12, _gray, w: 600),
+            ),
+            const SizedBox(height: 12),
+            for (final r in resources) ...[
+              _ResourceRow(resource: r, onCall: _call),
+              const SizedBox(height: 8),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ResourceRow extends StatelessWidget {
+  const _ResourceRow({required this.resource, required this.onCall});
+  final CrisisResource resource;
+  final Future<void> Function(String) onCall;
+
+  @override
+  Widget build(BuildContext context) {
+    final callable = resource.phone.isNotEmpty;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: callable ? () => onCall(resource.phone) : null,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: const Color(0xFFFAD6D3)),
+        ),
+        child: Row(
+          children: [
+            Icon(callable ? Icons.call_rounded : Icons.info_outline_rounded,
+                size: 18, color: _CrisisCard._main),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(resource.name,
+                      style: TextStyle(
+                        fontFamily: 'HumanBeomseokNeo',
+                        fontSize: 13,
+                        color: _CrisisCard._brown,
+                        fontWeight: FontWeight.w700,
+                        fontVariations: const [FontVariation('wght', 700)],
+                      )),
+                  if (resource.note.isNotEmpty)
+                    Text(resource.note,
+                        style: const TextStyle(
+                          fontFamily: 'HumanBeomseokNeo',
+                          fontSize: 11,
+                          color: _CrisisCard._gray,
+                          fontWeight: FontWeight.w600,
+                          fontVariations: [FontVariation('wght', 600)],
+                        )),
+                ],
+              ),
+            ),
+            Text(
+              callable ? resource.phone : '설정 필요',
+              style: TextStyle(
+                fontFamily: 'HumanBeomseokNeo',
+                fontSize: callable ? 15 : 12,
+                color: callable ? const Color(0xFFF47C76) : _CrisisCard._gray,
+                fontWeight: FontWeight.w700,
+                fontVariations: const [FontVariation('wght', 700)],
+              ),
+            ),
+          ],
         ),
       ),
     );
