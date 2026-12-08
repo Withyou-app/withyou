@@ -4,6 +4,7 @@ import '../../models/app_user.dart';
 import '../../models/mind_report.dart';
 import '../auth_service.dart';
 import '../backend/supabase_service.dart';
+import '../memory_store.dart';
 import '../profile_prefs.dart';
 import 'ai_prompts.dart';
 import 'ai_types.dart';
@@ -89,12 +90,45 @@ class AiService {
     final systemPrompt = buildSystemPrompt(
       persona: persona,
       user: _effectiveUser(),
+      memories: MemoryStore.instance.texts, // 저장된 개인 메모리 주입(기억)
     );
     final raw = await _provider.generate(
       systemPrompt: systemPrompt,
       history: history,
     );
     return _extractGiftSignal(raw);
+  }
+
+  /// 대화 종료 시 사용자에 대해 기억할 사실을 추출한다. 실 제공자만 동작(데모면 빈 리스트).
+  Future<List<String>> extractMemories({
+    required String persona,
+    required List<AiMessage> history,
+  }) async {
+    if (!_provider.isLive) return const [];
+    if (!history.any((m) => m.role == AiRole.user)) return const [];
+    try {
+      final raw = await _provider.generate(
+        systemPrompt: buildMemoryPrompt(),
+        history: [
+          ...history,
+          const AiMessage(
+              role: AiRole.user, text: '지금까지 대화에서 나에 대해 기억할 것을 뽑아줘.'),
+        ],
+      );
+      final start = raw.text.indexOf('{');
+      final end = raw.text.lastIndexOf('}');
+      if (start < 0 || end <= start) return const [];
+      final map =
+          jsonDecode(raw.text.substring(start, end + 1)) as Map<String, dynamic>;
+      final list = (map['memories'] as List?) ?? const [];
+      return list
+          .map((e) => e.toString().trim())
+          .where((s) => s.isNotEmpty)
+          .take(3)
+          .toList();
+    } catch (_) {
+      return const [];
+    }
   }
 
   /// 대화 종료 시 마음 리포트(감정 태그 + 요약)를 생성한다.

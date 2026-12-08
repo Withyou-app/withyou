@@ -5,6 +5,7 @@ import '../../models/gift_v2.dart';
 import '../../routes/app_routes.dart';
 import '../../services/ai/ai_service.dart';
 import '../../services/ai/ai_types.dart';
+import '../../services/memory_store.dart';
 import '../../services/report_store.dart';
 import '../../services/safety_log_store.dart';
 import '../../services/safety_service.dart';
@@ -146,6 +147,12 @@ class _ChatV2ScreenState extends State<ChatV2Screen> {
         createdAt: createdAt,
       );
       await ReportStore.instance.add(report);
+      // 사용자에 대해 기억할 사실 추출·저장(다음 대화에 반영). 실 제공자만 동작.
+      final memories = await AiService.instance
+          .extractMemories(persona: _persona, history: _history);
+      if (memories.isNotEmpty) {
+        await MemoryStore.instance.addAll(memories, persona: _persona);
+      }
       if (!mounted) return;
       Navigator.of(context).pushReplacementNamed(
         AppRoutes.reportDetailV2,

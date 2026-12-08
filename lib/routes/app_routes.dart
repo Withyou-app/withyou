@@ -33,6 +33,7 @@ class AppRoutes {
   static const reportListV2 = '/v2/report-list';
   static const giftV2 = '/v2/gift';
   static const mypageV2 = '/v2/mypage';
+  static const memoryV2 = '/v2/memory';
   static const reportDetailV2 = '/v2/report-detail';
   static const giftPurchaseV2 = '/v2/gift-purchase';
   static const giftReceivedV2 = '/v2/gift-received';

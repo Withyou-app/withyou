@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../routes/app_routes.dart';
 import '../../services/auth_service.dart';
+import '../../services/memory_store.dart';
 import '../../services/profile_prefs.dart';
 import '../../widgets/lock_dialogs.dart';
 import '../../widgets/v2_bottom_nav.dart';
@@ -22,8 +23,6 @@ class MypageV2Screen extends StatefulWidget {
 
   // 임시 표시값.
   static const _email = 'dlapdlf@gamil.com';
-  static const _memoryCount = 2;
-  static const _sessions = ['Session #1 (구나)', 'Session #2 (라미)'];
   static const _consents = ['개인정보 수집 이용', '뭐 또다른 어떤 내역'];
 
   @override
@@ -37,8 +36,6 @@ class _MypageV2ScreenState extends State<MypageV2Screen> {
   static const _gray = MypageV2Screen._gray;
   static const _hint = MypageV2Screen._hint;
   static const _email = MypageV2Screen._email;
-  static const _memoryCount = MypageV2Screen._memoryCount;
-  static const _sessions = MypageV2Screen._sessions;
   static const _consents = MypageV2Screen._consents;
 
   // AI가 부를 이름(표시 이름). 마이페이지에서 인라인으로 바로 수정.
@@ -212,33 +209,70 @@ class _MypageV2ScreenState extends State<MypageV2Screen> {
                       ],
                     ),
                     const SizedBox(height: 24),
-                    // 저장 메모리
-                    const Text(
-                      '저장 메모리',
-                      style: TextStyle(
-                        fontFamily: 'HumanBeomseokNeo',
-                        fontSize: 16,
-                        color: _brown,
-                        fontWeight: FontWeight.w700,
-                        fontVariations: [FontVariation('wght', 700)],
-                      ),
+                    // 저장 메모리 — AI가 기억하는 '나에 대한 메모'(탭하면 관리).
+                    ListenableBuilder(
+                      listenable: MemoryStore.instance,
+                      builder: (context, _) {
+                        final mems = MemoryStore.instance.items;
+                        void openMemory() => Navigator.of(context)
+                            .pushNamed(AppRoutes.memoryV2);
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: openMemory,
+                              child: const Row(
+                                children: [
+                                  Text(
+                                    '저장 메모리',
+                                    style: TextStyle(
+                                      fontFamily: 'HumanBeomseokNeo',
+                                      fontSize: 16,
+                                      color: _brown,
+                                      fontWeight: FontWeight.w700,
+                                      fontVariations: [FontVariation('wght', 700)],
+                                    ),
+                                  ),
+                                  SizedBox(width: 4),
+                                  Icon(Icons.chevron_right,
+                                      size: 20, color: _hint),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              mems.isEmpty
+                                  ? '대화를 나누면 AI가 기억할 것을 모아둬요'
+                                  : '${mems.length}개를 기억하고 있어요',
+                              style: const TextStyle(
+                                fontFamily: 'HumanBeomseokNeo',
+                                fontSize: 13,
+                                color: _gray,
+                                fontWeight: FontWeight.w600,
+                                fontVariations: [FontVariation('wght', 600)],
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            if (mems.isEmpty)
+                              GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: openMemory,
+                                child: const _SessionRow(label: '메모리 관리하기'),
+                              )
+                            else
+                              for (final m in mems.take(3)) ...[
+                                GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: openMemory,
+                                  child: _SessionRow(label: m.text),
+                                ),
+                                const SizedBox(height: 12),
+                              ],
+                          ],
+                        );
+                      },
                     ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      '$_memoryCount개의 기억을 저장하고 있습니다',
-                      style: TextStyle(
-                        fontFamily: 'HumanBeomseokNeo',
-                        fontSize: 13,
-                        color: _gray,
-                        fontWeight: FontWeight.w600,
-                        fontVariations: [FontVariation('wght', 600)],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    for (final s in _sessions) ...[
-                      _SessionRow(label: s),
-                      const SizedBox(height: 12),
-                    ],
                     const SizedBox(height: 6),
                     // 동의 내역
                     const Text(
@@ -389,17 +423,21 @@ class _SessionRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontFamily: 'HumanBeomseokNeo',
-              fontSize: 15,
-              color: MypageV2Screen._brown,
-              fontWeight: FontWeight.w600,
-              fontVariations: [FontVariation('wght', 600)],
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontFamily: 'HumanBeomseokNeo',
+                fontSize: 15,
+                color: MypageV2Screen._brown,
+                fontWeight: FontWeight.w600,
+                fontVariations: [FontVariation('wght', 600)],
+              ),
             ),
           ),
-          const Spacer(),
+          const SizedBox(width: 8),
           const Icon(Icons.chevron_right,
               size: 20, color: MypageV2Screen._hint),
         ],
