@@ -241,49 +241,65 @@ class _ChatV2ScreenState extends State<ChatV2Screen> {
                         },
                       ),
                     ),
-                    // 입력바
+                    // 입력바 — 길어지면 여러 줄로 늘어나고(최대 5줄), 그 뒤엔 내부 스크롤.
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                       child: Container(
-                        height: 52,
-                        padding: const EdgeInsets.only(left: 24, right: 8),
+                        constraints: const BoxConstraints(minHeight: 52),
+                        padding: const EdgeInsets.fromLTRB(20, 4, 6, 4),
                         decoration: BoxDecoration(
                           color: Colors.white,
                           border: Border.all(color: _inputBorder, width: 1.4),
-                          borderRadius: BorderRadius.circular(50),
+                          borderRadius: BorderRadius.circular(26),
                         ),
                         child: Row(
+                          // 줄이 늘어나도 전송 버튼은 아래쪽에 고정.
+                          crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Expanded(
-                              child: TextField(
-                                controller: _controller,
-                                minLines: 1,
-                                maxLines: 1,
-                                textInputAction: TextInputAction.send,
-                                onSubmitted: (_) => _send(),
-                                style: const TextStyle(
-                                  fontFamily: 'HumanBeomseokNeo',
-                                  fontSize: 14,
-                                  color: _brown,
-                                  fontWeight: FontWeight.w600,
-                                  fontVariations: [FontVariation('wght', 600)],
-                                ),
-                                decoration: const InputDecoration(
-                                  isCollapsed: true,
-                                  border: InputBorder.none,
-                                  hintText: '자유롭게 입력하세요',
-                                  hintStyle: TextStyle(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 9),
+                                child: TextField(
+                                  controller: _controller,
+                                  minLines: 1,
+                                  maxLines: 5,
+                                  // 긴 글은 자동 줄바꿈(최대 5줄)하되, 엔터는 전송.
+                                  textInputAction: TextInputAction.send,
+                                  onSubmitted: (_) => _send(),
+                                  style: const TextStyle(
                                     fontFamily: 'HumanBeomseokNeo',
                                     fontSize: 14,
-                                    color: _aiText,
-                                    fontWeight: FontWeight.w700,
-                                    fontVariations: [FontVariation('wght', 700)],
+                                    height: 1.3,
+                                    color: _brown,
+                                    fontWeight: FontWeight.w600,
+                                    fontVariations: [FontVariation('wght', 600)],
+                                  ),
+                                  decoration: const InputDecoration(
+                                    isCollapsed: true,
+                                    // 전역 inputDecorationTheme(채움 박스+포커스 테두리)가
+                                    // 알약 안에 겹쳐 보이지 않도록 모두 해제.
+                                    filled: false,
+                                    contentPadding: EdgeInsets.zero,
+                                    border: InputBorder.none,
+                                    enabledBorder: InputBorder.none,
+                                    focusedBorder: InputBorder.none,
+                                    hintText: '자유롭게 입력하세요',
+                                    hintStyle: TextStyle(
+                                      fontFamily: 'HumanBeomseokNeo',
+                                      fontSize: 14,
+                                      color: _aiText,
+                                      fontWeight: FontWeight.w700,
+                                      fontVariations: [FontVariation('wght', 700)],
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
                             IconButton(
                               onPressed: _sending ? null : _send,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                  minWidth: 40, minHeight: 40),
                               icon: Icon(Icons.send_rounded,
                                   size: 24,
                                   color: _sending ? _aiText : _userText),
@@ -326,7 +342,11 @@ class _AiBubble extends StatelessWidget {
         children: [
           Align(
             alignment: Alignment.centerLeft,
-            child: Container(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.of(context).size.width * 0.72,
+              ),
+              child: Container(
               padding: const EdgeInsets.all(12),
               decoration: const BoxDecoration(
                 color: _ChatV2ScreenState._aiBubble,
@@ -348,6 +368,7 @@ class _AiBubble extends StatelessWidget {
                 ),
               ),
             ),
+          ),
           ),
           if (gift != null) ...[
             const SizedBox(height: 8),
@@ -402,7 +423,11 @@ class _UserBubble extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 16),
       child: Align(
         alignment: Alignment.centerRight,
-        child: Container(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.of(context).size.width * 0.72,
+          ),
+          child: Container(
           padding: const EdgeInsets.all(12),
           decoration: const BoxDecoration(
             color: _ChatV2ScreenState._userBubble,
@@ -421,6 +446,7 @@ class _UserBubble extends StatelessWidget {
               color: _ChatV2ScreenState._userBubbleText,
               fontVariations: [FontVariation('wght', 500)],
             ),
+          ),
           ),
         ),
       ),
