@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../routes/app_routes.dart';
 import '../../services/auth_service.dart';
 import '../../services/profile_prefs.dart';
+import '../../widgets/lock_dialogs.dart';
 import '../../widgets/v2_bottom_nav.dart';
 
 /// v2 마이페이지 화면 (Figma: iPhone 14 & 15 Pro - 91 / 817:1845).
@@ -256,6 +257,41 @@ class _MypageV2ScreenState extends State<MypageV2Screen> {
                       const SizedBox(height: 14),
                     ],
                     const SizedBox(height: 10),
+                    // 대화 잠금(설정) — 비밀번호 설정/변경/삭제
+                    const Text(
+                      '대화 잠금',
+                      style: TextStyle(
+                        fontFamily: 'HumanBeomseokNeo',
+                        fontSize: 16,
+                        color: _brown,
+                        fontWeight: FontWeight.w700,
+                        fontVariations: [FontVariation('wght', 700)],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => showManageLockPasswordDialog(context),
+                      child: Row(
+                        children: const [
+                          Icon(Icons.lock_rounded, size: 18, color: _main),
+                          SizedBox(width: 8),
+                          Text(
+                            '잠금 비밀번호 설정 / 변경',
+                            style: TextStyle(
+                              fontFamily: 'HumanBeomseokNeo',
+                              fontSize: 15,
+                              color: _brown,
+                              fontWeight: FontWeight.w600,
+                              fontVariations: [FontVariation('wght', 600)],
+                            ),
+                          ),
+                          Spacer(),
+                          Icon(Icons.chevron_right, size: 20, color: _hint),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
                     // 로그아웃
                     GestureDetector(
                       behavior: HitTestBehavior.opaque,
