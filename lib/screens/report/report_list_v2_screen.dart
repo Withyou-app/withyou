@@ -74,7 +74,7 @@ class ReportListV2Screen extends StatelessWidget {
                             AppRoutes.reportDetailV2,
                             arguments: r),
                         child: _ReportCard(
-                          summary: r.summary.isEmpty ? '대화 요약' : r.summary,
+                          summary: r.headline.isEmpty ? '요약 없음' : r.headline,
                           date: _dateLabel(r.createdAt),
                         ),
                       );

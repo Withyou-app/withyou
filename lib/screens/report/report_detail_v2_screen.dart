@@ -87,6 +87,10 @@ class _ReportDetailV2ScreenState extends State<ReportDetailV2Screen> {
     // 리포트 목록/대화 종료에서 넘어온 실제 리포트(없으면 샘플 표시).
     final report = ModalRoute.of(context)?.settings.arguments as MindReport?;
     final title = report?.title ?? '대화 제목';
+    // 화살표 옆 제목 = 한 줄 요약(누구와인지는 표시 안 함).
+    final headline = (report != null && report.headline.isNotEmpty)
+        ? report.headline
+        : '마음 리포트';
     final emotion = (report != null && report.emotions.isNotEmpty)
         ? report.emotions.first
         : _topEmotion;
@@ -117,42 +121,33 @@ class _ReportDetailV2ScreenState extends State<ReportDetailV2Screen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // 나가기(좌상단) — 둥근 버튼으로 또렷하게.
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: _exit,
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        alignment: Alignment.center,
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Color(0x14000000),
-                              blurRadius: 6,
-                              offset: Offset(0, 2),
-                            ),
-                          ],
+                    // 나가기(<) + 제목(한 줄 요약) — 화살표 옆에.
+                    Row(
+                      children: [
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _exit,
+                          child: const Icon(Icons.chevron_left,
+                              size: 32, color: _brown),
                         ),
-                        child: const Icon(Icons.arrow_back_rounded,
-                            size: 22, color: _brown),
-                      ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            headline,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: 'HumanBeomseokNeo',
+                              fontSize: 20,
+                              color: _brown,
+                              fontWeight: FontWeight.w700,
+                              fontVariations: [FontVariation('wght', 700)],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 16),
-                    // 대화 제목
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontFamily: 'HumanBeomseokNeo',
-                        fontSize: 24,
-                        color: _brown,
-                        fontWeight: FontWeight.w700,
-                        fontVariations: [FontVariation('wght', 700)],
-                      ),
-                    ),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 24),
                     // 감정 도넛(가운데) + 요약(아래 전체폭 — 가독성·자연스러운 흐름)
                     Center(
                       child: SizedBox(
