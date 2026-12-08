@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/mind_report.dart';
 import '../../routes/app_routes.dart';
 import '../../widgets/v2_bottom_nav.dart';
@@ -10,7 +11,7 @@ import '../../widgets/v2_bottom_nav.dart';
 /// / 오늘 내 마음 기록(입력) / 저장 버튼 / 하단 탭.
 ///
 /// 색은 figma 변수(primary read/main, Gray/100, primary noread) 기준.
-class ReportDetailV2Screen extends StatelessWidget {
+class ReportDetailV2Screen extends StatefulWidget {
   const ReportDetailV2Screen({super.key});
 
   static const _bg = Color(0xFFFFF9F2); // primary/10
@@ -27,6 +28,52 @@ class ReportDetailV2Screen extends StatelessWidget {
   static const _moodPoints = [0.44, 0.21, 0.56, 0.75, 0.43];
 
   @override
+  State<ReportDetailV2Screen> createState() => _ReportDetailV2ScreenState();
+}
+
+class _ReportDetailV2ScreenState extends State<ReportDetailV2Screen> {
+  static const _bg = ReportDetailV2Screen._bg;
+  static const _brown = ReportDetailV2Screen._brown;
+  static const _main = ReportDetailV2Screen._main;
+  static const _track = ReportDetailV2Screen._track;
+  static const _noread = ReportDetailV2Screen._noread;
+  static const _topEmotion = ReportDetailV2Screen._topEmotion;
+  static const _topPercent = ReportDetailV2Screen._topPercent;
+  static const _moodPoints = ReportDetailV2Screen._moodPoints;
+  // 요약 본문: 기존 _noread(#CBC0B4)는 너무 연해 안 보여서 진한 톤으로.
+  static const _summaryText = Color(0xFF6E5A4A);
+
+  final _noteCtl = TextEditingController();
+  bool _noteLoaded = false;
+
+  @override
+  void dispose() {
+    _noteCtl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadNote(String key) async {
+    if (_noteLoaded) return;
+    _noteLoaded = true;
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(key);
+    if (saved != null && saved.isNotEmpty && mounted) {
+      setState(() => _noteCtl.text = saved);
+    }
+  }
+
+  Future<void> _save(String key) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(key, _noteCtl.text.trim());
+    if (!mounted) return;
+    FocusScope.of(context).unfocus();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('마음 기록을 저장했어요')),
+    );
+    Navigator.of(context).pushReplacementNamed(AppRoutes.reportListV2);
+  }
+
+  @override
   Widget build(BuildContext context) {
     // 리포트 목록/대화 종료에서 넘어온 실제 리포트(없으면 샘플 표시).
     final report = ModalRoute.of(context)?.settings.arguments as MindReport?;
@@ -37,6 +84,8 @@ class ReportDetailV2Screen extends StatelessWidget {
     final summary = (report != null && report.summary.isNotEmpty)
         ? report.summary
         : '오늘은 일상 속 소소한 즐거움과 만족감을 통해 행복을 느꼈으며, 긍정적이고 활기찬 하루를 보냈다.';
+    final noteKey = 'v2_mood_note_${title}_${report?.createdAt ?? ''}';
+    _loadNote(noteKey);
     return Scaffold(
       backgroundColor: _bg,
       body: SafeArea(
@@ -68,52 +117,39 @@ class ReportDetailV2Screen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 28),
-                    // 도넛 + 요약
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(
-                          width: 156,
-                          height: 156,
-                          child: _EmotionDonut(
-                            percent: _topPercent,
-                            label: emotion,
-                          ),
+                    // 감정 도넛(가운데) + 요약(아래 전체폭 — 가독성·자연스러운 흐름)
+                    Center(
+                      child: SizedBox(
+                        width: 156,
+                        height: 156,
+                        child: _EmotionDonut(
+                          percent: _topPercent,
+                          label: emotion,
                         ),
-                        const SizedBox(width: 20),
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: 36),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  '요약',
-                                  style: TextStyle(
-                                    fontFamily: 'HumanBeomseokNeo',
-                                    fontSize: 16,
-                                    color: _brown,
-                                    fontWeight: FontWeight.w700,
-                                    fontVariations: [FontVariation('wght', 700)],
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  summary,
-                                  style: const TextStyle(
-                                    fontFamily: 'HumanBeomseokNeo',
-                                    fontSize: 12,
-                                    height: 1.45,
-                                    color: _noread,
-                                    fontWeight: FontWeight.w600,
-                                    fontVariations: [FontVariation('wght', 600)],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    const Text(
+                      '요약',
+                      style: TextStyle(
+                        fontFamily: 'HumanBeomseokNeo',
+                        fontSize: 16,
+                        color: _brown,
+                        fontWeight: FontWeight.w700,
+                        fontVariations: [FontVariation('wght', 700)],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      summary,
+                      style: const TextStyle(
+                        fontFamily: 'HumanBeomseokNeo',
+                        fontSize: 14,
+                        height: 1.55,
+                        color: _summaryText,
+                        fontWeight: FontWeight.w600,
+                        fontVariations: [FontVariation('wght', 600)],
+                      ),
                     ),
                     const SizedBox(height: 28),
                     // 주요 감정 변화
@@ -182,14 +218,35 @@ class ReportDetailV2Screen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: _track),
                       ),
-                      child: const Text(
-                        '간단하게 작성해보세요 (선택)',
-                        style: TextStyle(
+                      child: TextField(
+                        controller: _noteCtl,
+                        maxLines: null,
+                        expands: true,
+                        textAlignVertical: TextAlignVertical.top,
+                        cursorColor: _main,
+                        style: const TextStyle(
                           fontFamily: 'HumanBeomseokNeo',
                           fontSize: 13,
-                          color: _noread,
+                          height: 1.5,
+                          color: _summaryText,
                           fontWeight: FontWeight.w600,
                           fontVariations: [FontVariation('wght', 600)],
+                        ),
+                        decoration: const InputDecoration(
+                          isCollapsed: true,
+                          filled: false,
+                          contentPadding: EdgeInsets.zero,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          hintText: '간단하게 작성해보세요 (선택)',
+                          hintStyle: TextStyle(
+                            fontFamily: 'HumanBeomseokNeo',
+                            fontSize: 13,
+                            color: _noread,
+                            fontWeight: FontWeight.w600,
+                            fontVariations: [FontVariation('wght', 600)],
+                          ),
                         ),
                       ),
                     ),
@@ -203,7 +260,7 @@ class ReportDetailV2Screen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(12),
-                          onTap: () {},
+                          onTap: () => _save(noteKey),
                           child: const Center(
                             child: Text(
                               '저장',
