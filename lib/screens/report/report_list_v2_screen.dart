@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../routes/app_routes.dart';
+import '../../services/emotion_valence.dart';
 import '../../services/report_store.dart';
 import '../../widgets/v2_bottom_nav.dart';
 
@@ -58,6 +59,7 @@ class ReportListV2Screen extends StatelessWidget {
                         child: const _ReportCard(
                           summary: '대화 내용 요약',
                           date: '2026.08.08',
+                          percent: 60,
                         ),
                       ),
                     );
@@ -76,6 +78,7 @@ class ReportListV2Screen extends StatelessWidget {
                         child: _ReportCard(
                           summary: r.headline.isEmpty ? '요약 없음' : r.headline,
                           date: _dateLabel(r.createdAt),
+                          percent: (reportValence(r.emotions) * 100).round(),
                         ),
                       );
                     },
@@ -109,14 +112,15 @@ class ReportListV2Screen extends StatelessWidget {
 }
 
 class _ReportCard extends StatelessWidget {
-  const _ReportCard({required this.summary, required this.date});
+  const _ReportCard(
+      {required this.summary, required this.date, this.percent = 50});
   final String summary;
   final String date;
+  final int percent; // 긍정도(0~100) — 배경 막대 채움 비율
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -128,9 +132,30 @@ class _ReportCard extends StatelessWidget {
           ),
         ],
       ),
-      // 누구와 했는지(페르소나)는 빼고, 대화 요약을 한 줄로 바로 보여준다.
-      child: Row(
+      clipBehavior: Clip.antiAlias, // 배경 막대가 둥근 모서리를 넘지 않도록
+      child: Stack(
         children: [
+          // 배경 막대: 긍정도만큼 메인 코랄로 채움(연하게, 좌→우 그라데이션).
+          Positioned.fill(
+            child: FractionallySizedBox(
+              alignment: Alignment.centerLeft,
+              widthFactor: (percent.clamp(0, 100)) / 100,
+              child: const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [Color(0x3DFF8E88), Color(0x1AFF8E88)],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+            // 누구와 했는지(페르소나)는 빼고, 대화 요약을 한 줄로 바로 보여준다.
+            child: Row(
+              children: [
           Expanded(
             child: Text(
               summary,
@@ -156,8 +181,11 @@ class _ReportCard extends StatelessWidget {
               fontVariations: [FontVariation('wght', 600)],
             ),
           ),
-        ],
-      ),
-    );
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
   }
 }
