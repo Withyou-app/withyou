@@ -71,6 +71,17 @@ class _ReportDetailV2ScreenState extends State<ReportDetailV2Screen> {
     Navigator.of(context).pushReplacementNamed(AppRoutes.reportListV2);
   }
 
+  /// 나가기 — 스택에 되돌아갈 화면이 있으면 pop, 없으면(채팅 종료 등으로
+  /// 교체 진입한 경우) 리포트 목록으로 이동. 항상 리포트 영역으로 빠져나온다.
+  void _exit() {
+    final nav = Navigator.of(context);
+    if (nav.canPop()) {
+      nav.pop();
+    } else {
+      nav.pushReplacementNamed(AppRoutes.reportListV2);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     // 리포트 목록/대화 종료에서 넘어온 실제 리포트(없으면 샘플 표시).
@@ -106,12 +117,28 @@ class _ReportDetailV2ScreenState extends State<ReportDetailV2Screen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // 뒤로가기
+                    // 나가기(좌상단) — 둥근 버튼으로 또렷하게.
                     GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTap: () => Navigator.of(context).maybePop(),
-                      child: const Icon(Icons.chevron_left,
-                          size: 32, color: _brown),
+                      onTap: _exit,
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        alignment: Alignment.center,
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Color(0x14000000),
+                              blurRadius: 6,
+                              offset: Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: const Icon(Icons.arrow_back_rounded,
+                            size: 22, color: _brown),
+                      ),
                     ),
                     const SizedBox(height: 16),
                     // 대화 제목
