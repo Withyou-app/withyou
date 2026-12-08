@@ -1,13 +1,17 @@
 import 'dart:convert';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import '../../models/app_user.dart';
 import '../../models/mind_report.dart';
 import '../auth_service.dart';
+import '../backend/supabase_service.dart';
+import '../profile_prefs.dart';
 import 'ai_prompts.dart';
 import 'ai_types.dart';
 import 'claude_provider.dart';
 import 'demo_provider.dart';
 import 'gemini_provider.dart';
 import 'openai_provider.dart';
+import 'server_provider.dart';
 
 /// AI 대화의 단일 진입점. 화면은 이 서비스만 알면 되고, 실제 제공자
 /// (Gemini/Claude/데모)는 여기서 .env 설정에 따라 선택한다.
@@ -34,6 +38,10 @@ class AiService {
   AiProvider _selectProvider() {
     final provider = (dotenv.maybeGet('AI_PROVIDER') ?? 'gemini').trim();
     switch (provider) {
+      case 'server':
+        // AI 호출을 Edge Function 경유(서버에 키). Supabase 연결 필요.
+        if (!SupabaseService.instance.enabled) return DemoProvider();
+        return ServerAiProvider();
       case 'gemini':
         final key = (dotenv.maybeGet('GEMINI_API_KEY') ?? '').trim();
         if (key.isEmpty) return DemoProvider();
@@ -62,6 +70,16 @@ class AiService {
     }
   }
 
+  /// AI가 부를 사용자 호칭: 로그인 프로필 이름 > 표시 이름(설정) > 없으면 null('친구').
+  AppUser? _effectiveUser() {
+    final cu = AuthService.instance.currentUser;
+    final display = ProfilePrefs.instance.name;
+    if (cu != null) {
+      return cu.name.isNotEmpty ? cu : cu.copyWith(name: display);
+    }
+    return display.isNotEmpty ? AppUser(email: '', name: display) : null;
+  }
+
   /// [persona] 페르소나로 [history] 에 이어질 다음 응답을 만든다.
   /// 선물 추천 마커는 여기서 파싱해 [AiReply.recommendGift] 로 바꾸고 본문에서 제거한다.
   Future<AiReply> reply({
@@ -70,7 +88,7 @@ class AiService {
   }) async {
     final systemPrompt = buildSystemPrompt(
       persona: persona,
-      user: AuthService.instance.currentUser,
+      user: _effectiveUser(),
     );
     final raw = await _provider.generate(
       systemPrompt: systemPrompt,

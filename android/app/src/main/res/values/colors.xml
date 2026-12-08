@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#FFF9F2</color>
+    <color name="ic_launcher_background">#FF8988</color>
+    <!-- 시작(런치) 스플래시 배경: Flutter 스플래시 상단색과 동일(핑크)해 이음새 없이 전환 -->
+    <color name="splash_bg">#FFD6DC</color>
 </resources>
