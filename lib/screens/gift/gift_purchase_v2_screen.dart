@@ -23,7 +23,6 @@ class _GiftPurchaseV2ScreenState extends State<GiftPurchaseV2Screen> {
   static const _point = Color(0xFFFFCD8C);
   static const _gray = Color(0xFFC4A4A4);
   static const _noread = Color(0xFFCBC0B4);
-  static const _creditBg = Color(0xFFFCD7D7);
 
   static const _ownedCredit = 16;
   int _qty = 1;
@@ -198,8 +197,13 @@ class _CreditBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        color: _GiftPurchaseV2ScreenState._creditBg,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(200),
+        border: Border.all(color: const Color(0xFFFFD4CD)),
+        boxShadow: const [
+          BoxShadow(
+              color: Color(0x14FF8E88), blurRadius: 8, offset: Offset(0, 2)),
+        ],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -209,7 +213,7 @@ class _CreditBadge extends StatelessWidget {
             style: TextStyle(
               fontFamily: 'HumanBeomseokNeo',
               fontSize: 12,
-              color: Colors.white,
+              color: _GiftPurchaseV2ScreenState._brown,
               fontWeight: FontWeight.w700,
               fontVariations: [FontVariation('wght', 700)],
             ),
@@ -217,15 +221,14 @@ class _CreditBadge extends StatelessWidget {
           const SizedBox(width: 8),
           const Icon(Icons.monetization_on,
               size: 20, color: _GiftPurchaseV2ScreenState._point),
-          const SizedBox(width: 4),
+          const SizedBox(width: 3),
           Text(
             '$amount',
             style: const TextStyle(
-              fontFamily: 'HumanBeomseokNeo',
-              fontSize: 16,
-              color: Colors.white,
+              fontFamily: 'Cocochoitoon',
+              fontSize: 17,
+              color: _GiftPurchaseV2ScreenState._main,
               fontWeight: FontWeight.w700,
-              fontVariations: [FontVariation('wght', 700)],
             ),
           ),
         ],
@@ -313,11 +316,10 @@ class _ProductCard extends StatelessWidget {
                     Text(
                       _priceText,
                       style: const TextStyle(
-                        fontFamily: 'HumanBeomseokNeo',
+                        fontFamily: 'Cocochoitoon',
                         fontSize: 20,
                         color: _GiftPurchaseV2ScreenState._main,
                         fontWeight: FontWeight.w700,
-                        fontVariations: [FontVariation('wght', 700)],
                       ),
                     ),
                   ],
