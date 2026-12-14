@@ -200,15 +200,34 @@ class _ChatV2ScreenState extends State<ChatV2Screen> {
                               width: 32, height: 32),
                         ),
                         const SizedBox(width: 6),
-                        Text(
-                          _persona,
-                          style: const TextStyle(
-                            fontFamily: 'HumanBeomseokNeo',
-                            fontSize: 28,
-                            color: _brown,
-                            fontWeight: FontWeight.w700,
-                            fontVariations: [FontVariation('wght', 700)],
-                          ),
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _persona,
+                              style: const TextStyle(
+                                fontFamily: 'HumanBeomseokNeo',
+                                fontSize: 26,
+                                height: 1.0,
+                                color: _brown,
+                                fontWeight: FontWeight.w700,
+                                fontVariations: [FontVariation('wght', 700)],
+                              ),
+                            ),
+                            // AI 고지(AI기본법): 대화 상대가 AI임을 표시.
+                            const Text(
+                              'AI 친구',
+                              style: TextStyle(
+                                fontFamily: 'HumanBeomseokNeo',
+                                fontSize: 11,
+                                height: 1.0,
+                                color: Color(0xFFC4A4A4),
+                                fontWeight: FontWeight.w600,
+                                fontVariations: [FontVariation('wght', 600)],
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -521,7 +540,9 @@ class _TypingBubble extends StatelessWidget {
 
 /// 위기(고위험) 발화 감지 시 띄우는 긴급 도움 카드.
 /// 번호는 AI가 아니라 '앱'이 제공하는 검증된 자원(crisis_resources.dart).
-/// 탭하면 바로 전화 연결(tel:). EAP 번호 미설정 시 안내만 표시.
+/// 탭하면 전화 다이얼에 번호가 입력된 채 '열리기만' 한다 — 자동 통화는 하지 않는다.
+/// (tel: 스킴은 전화앱을 열 뿐 통화 버튼은 사용자가 직접 누른다. 앱이 임의로 걸지 않음.)
+/// EAP 번호 미설정 시 안내만 표시.
 class _CrisisCard extends StatelessWidget {
   const _CrisisCard();
 
@@ -529,6 +550,7 @@ class _CrisisCard extends StatelessWidget {
   static const _main = Color(0xFFFF8E88);
   static const _gray = Color(0xFFB79E8E);
 
+  // tel: 스킴 — 전화 다이얼만 연다(ACTION_DIAL). 자동 통화(ACTION_CALL) 아님.
   Future<void> _call(String phone) async {
     final uri = Uri(scheme: 'tel', path: phone);
     if (await canLaunchUrl(uri)) {
@@ -571,7 +593,7 @@ class _CrisisCard extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              '지금 많이 힘들다면, 아래로 바로 연결해 전문가와 이야기할 수 있어요.',
+              '지금 많이 힘들다면, 아래 번호로 전문가와 이야기할 수 있어요. (탭하면 전화 다이얼이 열려요)',
               style: _t(12, _gray, w: 600),
             ),
             const SizedBox(height: 12),

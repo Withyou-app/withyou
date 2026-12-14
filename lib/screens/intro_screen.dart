@@ -109,7 +109,24 @@ class IntroScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                SizedBox(height: size.height * 0.03),
+                const SizedBox(height: 14),
+                // AI 고지(AI기본법 사전 고지의무) — 서비스가 AI 기반임을 미리 알린다.
+                const SizedBox(
+                  width: double.infinity,
+                  child: Text(
+                    'withyou+는 AI 기반 정서지원 서비스예요.\n전문 상담·의료를 대신하지 않아요.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'HumanBeomseokNeo',
+                      fontSize: 11,
+                      height: 1.4,
+                      color: Color(0xFFBBA996),
+                      fontWeight: FontWeight.w600,
+                      fontVariations: [FontVariation('wght', 600)],
+                    ),
+                  ),
+                ),
+                SizedBox(height: size.height * 0.02),
               ],
             ),
           ),
